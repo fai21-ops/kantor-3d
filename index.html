@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Kantor 3D interaktif berbasis three.js dengan workflow 7 tahap Kantor 3D." />
+    <title>Kantor 3D • Workflow Kantor 3D</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./node_modules/three/build/three.module.js",
+          "three/addons/": "./node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Kantor 3D interaktif"></canvas>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">K3D</span>
+          <div>
+            <h1>Kantor 3D</h1>
+            <p>Workflow resmi • Web & Android • Agen AI + tim manusia</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button id="focusOffice" type="button">Kantor</button>
+          <button id="focusBoard" type="button">Papan Kerja</button>
+          <button id="focusTeam" type="button">Tim</button>
+          <button id="resetView" type="button">Reset Kamera</button>
+        </div>
+      </header>
+
+      <aside class="panel left-panel" aria-label="Tim dan peran">
+        <section>
+          <div class="panel-heading">
+            <span>Tim</span>
+            <strong id="roleCount">6 meja</strong>
+          </div>
+          <p class="hint">Klik meja di 3D atau nama di bawah. Status agen mengikuti pekerjaan aslinya.</p>
+          <div id="roleList" class="role-list"></div>
+        </section>
+        <section class="selected-role">
+          <div class="panel-heading">
+            <span>Meja terpilih</span>
+            <strong id="selectedStatus">Kosong</strong>
+          </div>
+          <h2 id="selectedRole">Pemilik & Waluh</h2>
+          <p id="selectedRoleType">Penentu akhir</p>
+          <dl class="role-detail">
+            <dt>Penanggung jawab</dt>
+            <dd id="selectedResponsibility">Menyetujui brief, anggaran, desain, dan rilis.</dd>
+            <dt>Hasil diserahkan</dt>
+            <dd id="selectedOutput">Persetujuan tertulis di kartu.</dd>
+          </dl>
+          <button id="toggleAgent" type="button">Tandai sedang kerja</button>
+        </section>
+      </aside>
+
+      <aside class="panel right-panel" aria-label="Workflow">
+        <section>
+          <div class="panel-heading">
+            <span>Alur kerja umum</span>
+            <strong>7 tahap</strong>
+          </div>
+          <div class="path-tabs" role="tablist" aria-label="Jenis proyek">
+            <button id="tabUmum" class="active" type="button" data-path="umum">Umum</button>
+            <button id="tabWeb" type="button" data-path="web">Website</button>
+            <button id="tabAndroid" type="button" data-path="android">Android</button>
+          </div>
+          <div id="stageNav" class="stage-nav"></div>
+          <article id="stageDetail" class="stage-detail"></article>
+        </section>
+        <section class="agent-panel" aria-label="Hermes Agent">
+          <div class="panel-heading">
+            <span>Hermes Agent</span>
+            <strong id="agentStatus">Menyambung…</strong>
+          </div>
+          <div id="agentLog" class="agent-log" aria-live="polite"></div>
+          <form id="agentForm">
+            <textarea id="agentInput" rows="2" placeholder="Tanyakan tentang workflow atau tugas…"></textarea>
+            <button id="agentSend" type="submit">Kirim</button>
+          </form>
+        </section>
+        <section class="principles">
+          <h3>Prinsip</h3>
+          <ul>
+            <li><strong>Satu tugas, satu penanggung jawab.</strong></li>
+            <li><strong>Selesai itu bisa dicek.</strong> Butuh bukti, review orang lain, tanpa bug kritis.</li>
+            <li><strong>Tidak rilis tanpa uji dan checklist.</strong> Kalau kurang, kembali ke tahap yang kurang.</li>
+          </ul>
+        </section>
+      </aside>
+
+      <section class="kanban-wrap" aria-label="Papan tugas">
+        <div class="kanban-heading">
+          <div>
+            <h2>Papan tugas</h2>
+            <p>Antrian → Dikerjakan → Menunggu Review → Perlu Perbaikan → Selesai</p>
+          </div>
+          <div class="kanban-actions">
+            <button id="addTask" type="button">+ Tugas</button>
+            <button id="copyTemplate" type="button">Salin template</button>
+            <button id="clearDone" type="button">Bersihkan selesai</button>
+          </div>
+        </div>
+        <div id="kanban" class="kanban"></div>
+      </section>
+
+      <section class="workflow-drawer" id="workflowDrawer" hidden>
+        <button id="closeDrawer" type="button" aria-label="Tutup">×</button>
+        <div id="drawerContent"></div>
+      </section>
+
+      <footer class="bottombar">
+        <button id="showDaily" type="button">Ritme harian</button>
+        <button id="showTools" type="button">Tools</button>
+        <button id="showTemplate" type="button">Template tugas</button>
+        <button id="showRelease" type="button">Checklist rilis</button>
+        <span class="keyboard-hint">Drag kiri rotasi • scroll zoom • klik meja pilih</span>
+      </footer>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <template id="taskFormTemplate">
+      <form id="taskForm" class="task-form">
+        <label>Judul tugas <input name="title" required placeholder="Buat halaman kontak website" /></label>
+        <label>Jenis proyek
+          <select name="type"><option>Web</option><option>Android</option></select>
+        </label>
+        <label>Penanggung jawab <input name="owner" required placeholder="Satu nama" /></label>
+        <label>Tujuan <textarea name="goal" rows="2" required placeholder="Hasil akhir 1-2 kalimat"></textarea></label>
+        <label>Rincian <textarea name="detail" rows="3" placeholder="Fitur / bagian yang harus ada"></textarea></label>
+        <label>Batas waktu <input name="deadline" placeholder="Tanggal" /></label>
+        <label>Bukti selesai <input name="evidence" placeholder="Tautan / berkas / tangkapan layar" /></label>
+        <label>Status
+          <select name="status">
+            <option>Antrian</option>
+            <option>Dikerjakan</option>
+            <option>Menunggu Review</option>
+            <option>Perlu Perbaikan</option>
+            <option>Selesai</option>
+          </select>
+        </label>
+        <div class="form-actions">
+          <button type="submit">Simpan</button>
+          <button type="button" id="cancelTask">Batal</button>
+        </div>
+      </form>
+    </template>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

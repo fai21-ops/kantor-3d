@@ -1,0 +1,14 @@
+{
+  "name": "kantor-3d",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Kantor 3D interaktif berbasis three.js dengan workflow Kantor 3D.",
+  "scripts": {
+    "start": "node --env-file-if-exists=/root/.hermes/.env --env-file-if-exists=.env server.mjs",
+    "dev": "node --env-file-if-exists=/root/.hermes/.env --env-file-if-exists=.env server.mjs"
+  },
+  "dependencies": {
+    "three": "latest"
+  }
+}
